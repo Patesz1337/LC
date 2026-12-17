@@ -1,0 +1,39 @@
+name: Larkinor lekérés tesztje
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/larkinor-teszt.yml'
+permissions: {}
+jobs:
+  ellenorzes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Három nyilvános karakterlap ellenőrzése
+        shell: python
+        run: |
+          import html, re, time
+          from urllib.parse import quote
+          from urllib.request import urlopen
+          from urllib.error import HTTPError
+
+          base = 'https://l1.larkinor.hu/cgi-bin/larkinor?oldalTipus=otKarakterlap&melyik='
+          for i, name in enumerate(['AudiRS4', '*FöldKupac*', '(:Házhoz Megy:)']):
+              if i:
+                  time.sleep(2)
+              url = base + quote(name, safe="!*'()", encoding='iso-8859-2')
+              print('Lekérés', name, flush=True)
+              try:
+                  with urlopen(url, timeout=25) as response:
+                      raw = response.read(500000)
+                      status = response.status
+              except HTTPError as exc:
+                  raise SystemExit(f'{name} HTTP {exc.code}') from exc
+              text = ' '.join(html.unescape(re.sub('<[^>]*>', ' ', raw.decode('iso-8859-2'))).split())
+              level = re.search(r'Tapasztalati szint:\s*(\d+)', text)
+              tp = re.search(r'\+?TP:\s*(\d+)\s*\(\s*\d+\s*%\)', text)
+              if status != 200 or f'Név: {name} Tapasztalati szint:' not in text or not level or not tp:
+                  raise SystemExit(f'{name} HTTP {status}, hibás név vagy hiányzó szint/TP')
+              print(f'{name} HTTP {status}, szint {level[1]}, TP {tp[1]}')
+          print('3/3 sikeres lekérés')
