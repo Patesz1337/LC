@@ -145,7 +145,7 @@ def main(live):
                 continue
             if time.monotonic()-started > 5*3600:
                 raise SystemExit('Időkeret elérve, újraindítással folytatható')
-            time.sleep(0.1)
+            time.sleep(0.2)
             try:
                 rows[name] = fetch(name)
                 consecutive = 0
