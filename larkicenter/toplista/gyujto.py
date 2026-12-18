@@ -97,7 +97,7 @@ def load_bad():
 
 
 def ujra_kell(day):
-    return (datetime.now(timezone.utc).date() - date.fromisoformat(day)).days >= 7
+    return False
 
 
 def fetch(name):
